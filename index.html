@@ -387,19 +387,19 @@ footer{max-width:1120px;margin:0 auto;padding:20px 28px 40px;font:12px/18px var(
   <p class="legend">Fonte: teste ponta a ponta em 10/12/2026 no site publicado (dataLayer e rede), mais a leitura dos containers GTM publicados.</p>
 
   <h2>Hoje × Proposto, etapa por etapa</h2>
-  <p>A coluna "Hoje" mostra só o que vimos ou o que a página pública afirma. Os campos marcados como "a confirmar" dependem do que chegar no e-mail e no celular usados no teste. As propostas são sugestões ao time de produto: muitas dependem de canal (WhatsApp/SMS), régua de CRM ou da oficina.</p>
+  <p>A coluna "Hoje" mostra só o que vimos ou o que a página pública afirma. J1 foi preenchido com as mensagens reais recebidas no teste de 10/12. Os demais "a confirmar" dependem de etapas que o teste ainda não percorreu. As propostas são sugestões ao time de produto: muitas dependem de canal (WhatsApp/SMS), régua de CRM ou da oficina.</p>
 
   <div class="jr" id="jr">
     <div class="h">Momento</div><div class="h">Hoje</div><div class="h">Proposto</div>
 
     <div class="when" id="m-J1"><b>J1 · Pedido recebido</b><span>D0, logo após o envio</span></div>
-    <div class="today"><p>Tela de sucesso com "Próximo passo: enviar fotos do seu carro" e o aviso de acompanhamento por e-mail.</p><p class="unk">Mensagem por e-mail/WhatsApp com link para as fotos: a confirmar com o teste.</p></div>
+    <div class="today"><p>Tela de sucesso com "Próximo passo: enviar fotos do seu carro".</p><p><b>Confirmado no teste:</b> no mesmo minuto chegam um e-mail ("Recebemos sua solicitação, faltam apenas as fotos! – OS nº") e um WhatsApp da conta verificada Porto Serviço Resolve, os dois com o botão "Enviar fotos".</p><p class="unk">Lacunas: nenhum dos dois diz o que vem depois das fotos (orçamento, entrada de 15%, agendamento), nem cita a oficina escolhida ou o prazo. O WhatsApp já fala em "fotos pendentes" no minuto do pedido e manda a ajuda para um e-mail, em vez de resolver na própria conversa. O e-mail termina com "fale com o seu Corretor" e um bloco "Baixe o App Porto", que disputam atenção com o botão principal, que é lilás claro e tem pouco contraste.</p></div>
     <div class="prop"><p>Mensagem imediata com <b>um único botão</b> que abre o envio de fotos já logado no pedido.</p>
       <div class="msg"><span class="from">Porto Serviço Resolve</span>Oi, Maria! Recebemos o pedido do seu Gol (ordem 0000000). Para o orçamento começar, falta só enviar as fotos. Leva 2 minutos.<div class="bt"><span>Enviar fotos agora</span><span>Me lembre às 20h</span></div></div>
       <span class="dep prod">produto/CRM</span></div>
 
     <div class="when" id="m-J2"><b>J2 · Fotos pendentes</b><span>D0 +2h, D1, D3</span></div>
-    <div class="today"><p class="unk">Régua de lembrete para quem escolheu "Prefiro enviar depois": a confirmar.</p></div>
+    <div class="today"><p class="unk">Régua de lembrete para quem não envia as fotos: em observação. O pedido de teste ficou sem fotos de propósito, e qualquer mensagem que chegar nos próximos dias entra aqui.</p></div>
     <div class="prop"><p>Régua curta, no horário que a pessoa escolheu (M3). No D3, oferecer ajuda humana ("prefere que um atendente te ligue?"). Encerrar no D7.</p>
       <div class="msg"><span class="from">Porto Serviço Resolve</span>Maria, seu pedido está parado esperando as fotos. Quer enviar agora? Se tiver dúvida de quais fotos tirar, mostramos um exemplo.<div class="bt"><span>Enviar fotos</span><span>Ver exemplo</span><span>Falar com atendente</span></div></div>
       <span class="dep prod">produto/CRM</span></div>
@@ -448,9 +448,9 @@ footer{max-width:1120px;margin:0 auto;padding:20px 28px 40px;font:12px/18px var(
     <tr><th>#</th><th>Achado</th><th>Evidência</th><th>Impacto</th></tr>
     <tr id="m-S2"><td>S2</td><td>O <code>lead</code> dispara em <code>pedir-orcamento:sucesso</code>, antes das fotos.</td><td>dataLayer no envio da tela "Quase lá!"</td><td>A otimização mira um passo muito cedo do funil.</td></tr>
     <tr id="m-S3"><td>S3</td><td>O <code>lead</code> sai com <code>lead_id</code> <b>vazio</b>. O protocolo só aparece no evento seguinte, <code>self_service</code> (<code>service_protocol</code>).</td><td>dataLayer</td><td>Sem chave para cruzar o lead com fotos, orçamento, pagamento e comparecimento, nem para deduplicar.</td></tr>
-    <tr id="m-S4"><td>S4</td><td>O app diferencia <code>service_detail: "orcamento-sem-fotos"</code>, mas a informação não chega a Meta nem ao Google.</td><td><code>self_service</code> na tela de sucesso. Nenhuma tag de mídia escuta <code>self_service</code> no <code>/resolve</code>.</td><td>Lead com e sem fotos valem o mesmo para o algoritmo.</td></tr>
+    <tr id="m-S4"><td>S4</td><td>O app diferencia <code>service_detail: "orcamento-sem-fotos"</code>, mas a informação não chega a Meta nem ao Google.</td><td><code>self_service</code> na tela de sucesso. Existe uma tag do Ads que escuta <code>self_service</code>, mas ela espera <code>solicitar:solicitar-orcamento:sucesso</code> e o app envia <code>solicitar:orcamento:sucesso</code>: o texto não bate e ela nunca dispara.</td><td>Lead com e sem fotos valem o mesmo para o algoritmo.</td></tr>
     <tr id="m-S5"><td>S5</td><td>Meta <code>Lead</code> (tag 1201, container "Tag Mídia") dispara em qualquer evento com "lead" no nome, para o pixel do Resolve. Parâmetros: nome do produto, <code>fbp</code>/<code>fbc</code> e dados em hash. Sem valor nem ID do pedido.</td><td>GTM-TBZSSP5K publicado</td><td>Sem valor, a Meta não diferencia leads.</td></tr>
-    <tr id="m-S6"><td>S6</td><td>Google Ads "Serviços | Resolve | Lead | HUB": valor fixo R$ 1, ação principal. As variáveis com o ID e o rótulo do Resolve existem no container, mas nenhuma tag publicada as usa.</td><td>Conta do Ads + GTM-TBZSSP5K</td><td>Confirmar a origem da conversão (importação do GA4 ou outra tag) antes de mexer.</td></tr>
+    <tr id="m-S6"><td>S6</td><td>Google Ads "Serviços | Resolve | Lead | HUB" (valor fixo R$ 1, ação principal) vem da tag de conversão do container "Tag Mídia". Ela dispara no evento <code>lead</code> quando o cookie de publicidade está aceito e o caminho está na lista de produtos. O ID e o rótulo são escolhidos pelo caminho: <code>/resolve</code> → <code>AW-10796199244/exq5CPOk5sobEMzag5wo</code>. O ID do pedido vem de <code>lead_id</code>, que chega vazio. Uma tag de dados fornecidos pelo usuário (conversões otimizadas) roda junto.</td><td>GTM-TBZSSP5K publicado</td><td>Conta todo pedido, com ou sem fotos, sem deduplicar. Se a tag do <code>self_service</code> for corrigida sem rótulo próprio, o mesmo pedido passa a contar duas vezes.</td></tr>
     <tr id="m-S7"><td>S7</td><td>Mídia só dispara com o cookie de publicidade aceito (grupo 153), sem Consent Mode. No navegador do teste, nada saiu para Meta ou Ads.</td><td>Rede: só GA4 e <code>ccm</code></td><td>Parte dos leads não chega às plataformas, e a conta de comparecimento ÷ lead da mídia fica distorcida.</td></tr>
     <tr id="m-S8"><td>S8</td><td>A escolha de oficina e a escolha "Prefiro enviar depois" não geram evento. Já os alertas de validação disparam <b>a cada tecla</b>: cerca de 20 <code>alert</code> numa única tela.</td><td>dataLayer</td><td>Sem leitura de abandono por etapa, e com ruído nos relatórios de erro.</td></tr>
   </table></div>
@@ -512,9 +512,9 @@ footer{max-width:1120px;margin:0 auto;padding:20px 28px 40px;font:12px/18px var(
 
   <h2>Pontos para validar antes de implementar</h2>
   <ul>
-    <li>Origem real da conversão "Serviços | Resolve | Lead | HUB" (importação do GA4? outra tag?) e se ela conta os leads sem fotos.</li>
+    <li>Antes de corrigir o <code>ev_action</code> da tag do <code>self_service</code>: criar um rótulo próprio para ela, porque hoje ela usa o mesmo rótulo do lead.</li>
     <li>Taxa de aceite do cookie de publicidade no <code>/resolve</code> e plano de Consent Mode v2, com aval de privacidade.</li>
-    <li>Quais comunicações o cliente recebe hoje depois do pedido (o teste de 10/12 vai mostrar isso).</li>
+    <li>Se existe régua depois da mensagem do D0 (o pedido de teste segue sem fotos para descobrir) e quais mensagens existem para orçamento, agendamento e véspera.</li>
     <li>Se o back-end registra data e hora de cada etapa da ordem (fotos, orçamento, pagamento, agendamento, entrada na oficina). É a base de tudo acima.</li>
   </ul>
 </section>
@@ -563,7 +563,7 @@ footer{max-width:1120px;margin:0 auto;padding:20px 28px 40px;font:12px/18px var(
   <h2>Por onde começar</h2>
   <div class="wrap"><table>
     <tr><th>Ordem</th><th>O quê</th><th>Quem</th><th>Esforço</th></tr>
-    <tr><td>1</td><td>Enriquecer o <code>lead</code> (protocolo, fotos, oficina, distância, zip3) e conferir a origem da conversão do Ads (S3–S6, S9)</td><td>Mídia + quem mantém o dataLayer do app</td><td>baixo</td></tr>
+    <tr><td>1</td><td>Enriquecer o <code>lead</code> (protocolo, fotos, oficina, distância, zip3) e preencher o ID do pedido na conversão do Ads (S3–S6, S9)</td><td>Mídia + quem mantém o dataLayer do app</td><td>baixo</td></tr>
     <tr><td>2</td><td>Eventos de etapa no site: oficina escolhida, "enviar depois", fotos enviadas; um alerta por tentativa de envio (S8)</td><td>App</td><td>baixo</td></tr>
     <tr><td>3</td><td>Tela de sucesso com os passos e o lembrete escolhido (M3, M7)</td><td>Produto</td><td>médio</td></tr>
     <tr><td>4</td><td>Régua J1–J8: fotos, orçamento, vencimento, confirmação, véspera, dia, resgate</td><td>Produto/CRM + oficinas</td><td>médio</td></tr>
