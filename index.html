@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Resolve: da solicitação ao comparecimento | Protótipo</title>
+<style>
+/* Fontes de licença aberta (SIL OFL 1.1), hospedadas neste repositório.
+   Open Sans = mesma família do app real. Figtree = substituta da Porto Roobert (fonte licenciada, não copiada). */
+@font-face{font-family:"Titulo";src:url(fonts/figtree-latin.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"Open Sans";src:url(fonts/opensans-latin.woff2) format("woff2");font-weight:300 800;font-display:swap}
+/* Tokens do CSS real do app /resolve (portoSeguros*, black*, green*, red*) */
+:root{--s100:#0046c0;--s85:#2662c9;--s75:#1381e2;--sp:#00a1fc;--s30:#b3e4fd;--s15:#d1effe;--s05:#eef9ff;
+--k100:#000;--k85:#1f1f1f;--k75:#404040;--k70:#5f5f5f;--k60:#999;--k30:#c8c8c8;--k15:#e0e0e0;--k05:#f7f7f7;
+--g100:#034d2e;--g80:#01653b;--g30:#c0f0d3;--r80:#a6341d;--r30:#ffcdc6;--y:#ffcc00;--yb:#fdf6d8;--pink:#f864f5;
+--ft:"Titulo","Figtree",Arial,sans-serif;--fb:"Open Sans",Arial,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;font-family:var(--fb);font-size:16px;color:var(--k85);background:#fff}
+button{font-family:inherit}a{color:var(--s100)}
+:not(input):focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+
+/* ===== Faixa do protótipo ===== */
+.proto{position:sticky;top:0;z-index:60;background:var(--y);color:#222;font:700 13px/18px var(--fb);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:center;padding:7px 12px}
+.proto label{font-weight:400;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+.seg{display:inline-flex;border:1px solid #222;border-radius:999px;overflow:hidden;font-weight:600}
+.seg button{border:0;background:transparent;padding:3px 12px;font-size:12.5px;cursor:pointer;color:#222}
+.seg button[aria-pressed=true]{background:#222;color:var(--y)}
+.seg[data-off=true]{opacity:.4;pointer-events:none}
+.proto select{font:600 12.5px var(--fb);border:1px solid #222;border-radius:999px;padding:2px 8px;background:#fff}
+@media(max-width:767px){.proto{font-size:12px;gap:6px 10px}}
+
+/* ===== Header real ===== */
+.hd{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;height:60px;padding:0 16px;border-bottom:1px solid var(--k15);background:#fff}
+.hd .back{justify-self:start;width:28px;height:28px;padding:0;border:0;background:none;color:var(--s100);cursor:pointer}
+.logo{grid-column:2;justify-self:center;font:700 26px/1 var(--ft);color:var(--sp);letter-spacing:-.5px;display:flex;align-items:center;gap:6px}
+.logo i{display:inline-block;width:22px;height:18px;background:var(--sp);border-radius:3px 3px 3px 0}
+.pbar{height:4px;background:transparent}.pbar i{display:block;height:100%;width:0;background:var(--s100);border-radius:0 20px 20px 0;transition:width .5s}
+
+/* ===== Layout: tela + notas ===== */
+.main{display:grid;grid-template-columns:repeat(12,1fr);gap:20px;padding:40px;max-width:1440px;margin:0 auto;align-items:start}
+.content{grid-column:4/9;min-width:0}
+.notes{grid-column:9/13;min-width:0;position:sticky;top:60px}
+body.nonotes .notes{display:none}
+@media(max-width:1100px){.content{grid-column:2/8}.notes{grid-column:8/13}}
+@media(max-width:767px){.main{padding:28px 20px}.content,.notes{grid-column:1/13;position:static}}
+.step{display:none}.step.on{display:block;animation:fade .4s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+body:not(.atual) .v-atual,body.atual .v-prop{display:none!important}
+.stack{display:flex;flex-direction:column;gap:24px}
+
+/* Tipografia real */
+.t-title{font:500 32px/38px var(--ft);color:var(--s100);margin:0}
+.t-hero{font:500 34px/40px var(--ft);color:var(--s100);margin:0}
+.body1{font:16px/24px var(--fb);margin:0;color:var(--k75)}
+.body2{font:14px/20px var(--fb);margin:0;color:var(--k70)}
+@media(max-width:767px){.t-title{font-size:26px;line-height:32px}.t-hero{font-size:28px;line-height:34px}}
+
+/* Componentes reais */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;padding:0 24px;border:1px solid transparent;border-radius:8px;background:var(--s100);color:#fff;font:700 16px/16px var(--fb);cursor:pointer;text-decoration:none}
+.btn:hover{background:linear-gradient(#0003,#0003),var(--s100)}
+.btn.stroke{background:#fff;border-color:var(--s100);color:var(--s100)}
+.btn.ghost{background:transparent;color:var(--s100);border:0;height:auto;padding:8px}
+.field{position:relative;border-bottom:1px solid var(--k60);padding:18px 0 6px}
+.field label{position:absolute;top:0;left:0;font:12px/16px var(--fb);color:var(--k70)}
+.field .v{font:16px/24px var(--fb);color:var(--k85);min-height:24px}
+.field .v.big{font:700 20px/24px var(--fb);letter-spacing:.5px}
+.field.ok::after{content:"";position:absolute;right:2px;bottom:10px;width:16px;height:16px;border:1.5px solid var(--g80);border-radius:50%;background:radial-gradient(circle,transparent 55%,transparent 56%)}
+.box{border:1px solid var(--k15);border-radius:8px;padding:16px}
+.car{background:var(--k05);border-radius:8px;padding:14px 16px}
+.car b{font:600 18px/24px var(--ft);color:var(--k85)}.car small{display:block;font-size:12px;color:var(--k70)}
+.radio-q{border:1px solid var(--k15);border-radius:8px;padding:14px 16px}
+.radio-q p{margin:0 0 10px;font-size:14px}
+.radio-q span{display:inline-flex;align-items:center;gap:6px;margin-right:22px;font-size:14px}
+.radio-q span i{width:18px;height:18px;border:1.5px solid var(--k70);border-radius:50%}
+.radio-q span i.on{background:var(--s100);border-color:var(--s100);box-shadow:inset 0 0 0 3px #fff}
+.list-dot{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.list-dot li{display:flex;gap:14px;align-items:flex-start;font:15px/22px var(--fb);color:var(--k75)}
+.list-dot svg{flex:none;width:28px;height:28px;color:var(--s100)}
+.ofi{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--k15);border-radius:8px;padding:14px 16px}
+.ofi .rd{flex:none;width:20px;height:20px;border:1.5px solid var(--k60);border-radius:50%;margin-top:2px}
+.ofi.sel{border-color:var(--s100);background:var(--s05)}.ofi.sel .rd{border:6px solid var(--s100)}
+.ofi .tx{flex:1;font:14px/20px var(--fb);color:var(--k75)}
+.ofi .tx b{display:block;font-weight:700;color:var(--k85)}
+.km{flex:none;background:var(--s15);color:var(--s100);font:700 12px/16px var(--fb);border-radius:4px;padding:3px 7px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font:600 11.5px/16px var(--fb);border-radius:99px;padding:2px 8px;background:var(--k05);color:var(--k75)}
+.chip.g{background:var(--g30);color:var(--g100)}
+.info{background:var(--k05);border-radius:8px;padding:12px 14px;font:13px/19px var(--fb);color:var(--k75)}
+.info.blue{background:var(--s05);border:1px solid var(--s30);color:var(--k85)}
+.check{display:flex;gap:10px;align-items:flex-start;font:14px/20px var(--fb);color:var(--k75)}
+.check i{flex:none;width:20px;height:20px;border:1.5px solid var(--k60);border-radius:4px;margin-top:1px}
+.check i.on{background:var(--s100);border-color:var(--s100)}
+.sect{font:700 12px/16px var(--fb);letter-spacing:.6px;color:var(--k70);margin:8px 0 -8px}
+.sheet{border:1px solid var(--s100);border-radius:12px;padding:18px;background:#fff;box-shadow:0 8px 24px #0046c022}
+.slot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot div{border:1px dashed var(--k30);border-radius:8px;height:64px;display:flex;align-items:center;justify-content:center;text-align:center;font:600 11px/14px var(--fb);color:var(--k70);padding:4px}
+.qr{width:96px;height:96px;background:repeating-conic-gradient(#222 0 25%,#fff 0 50%) 0 0/16px 16px;border:6px solid #fff;outline:1px solid var(--k15);flex:none}
+.order{border:1px solid var(--k15);border-radius:8px;overflow:hidden}
+.order .top{padding:16px;border-bottom:1px solid var(--k15)}
+.order .top small{color:var(--k70);font-size:12px}.order .top b{display:block;font:600 18px/24px var(--ft)}
+.order .omid{padding:16px;display:flex;flex-direction:column;gap:6px;font:14px/20px var(--fb)}
+.tag{display:inline-block;background:var(--s15);color:var(--s100);font:700 12px/16px var(--fb);padding:3px 8px;border-radius:4px}
+.track{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.track li{display:grid;grid-template-columns:26px 1fr;gap:12px;position:relative;padding-bottom:16px}
+.track li::before{content:"";position:absolute;left:12px;top:24px;bottom:0;width:2px;background:var(--k15)}
+.track li:last-child::before{display:none}
+.track .dt{width:26px;height:26px;border-radius:50%;border:2px solid var(--k30);background:#fff;font:700 12px/22px var(--fb);text-align:center;color:var(--k60)}
+.track li.done .dt{background:var(--g80);border-color:var(--g80);color:#fff}
+.track li.now .dt{border-color:var(--s100);color:var(--s100)}
+.track b{font:700 14px/20px var(--fb);display:block}.track span{font:13px/18px var(--fb);color:var(--k70)}
+
+/* ===== Notas / melhorias ===== */
+.notes h3{font:700 13px/18px var(--fb);letter-spacing:.5px;text-transform:uppercase;color:var(--k70);margin:0 0 10px}
+.note{border-left:4px solid var(--s100);background:var(--s05);border-radius:0 8px 8px 0;padding:12px 14px;margin-bottom:12px;font:13.5px/20px var(--fb)}
+.note.atual{border-color:var(--r80);background:#fff4f1}
+.note.med{border-color:#8a5a00;background:var(--yb)}
+.note b.code{display:inline-block;font:800 11.5px/16px var(--fb);background:var(--s100);color:#fff;border-radius:4px;padding:1px 6px;margin-right:6px;cursor:pointer}
+.note.atual b.code{background:var(--r80)}.note.med b.code{background:#8a5a00}
+.note p{margin:6px 0 0}.note .why{color:var(--g100);font-weight:600}
+.dep{display:inline-block;font:700 10.5px/14px var(--fb);border-radius:3px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+.dep.form{background:#e9e0ff;color:#48316d}.dep.prod{background:#ffe1d6;color:#842310}.dep.mid{background:var(--g30);color:var(--g100)}.dep.track{background:var(--yb);color:#8a5a00}
+.pin{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:20px;padding:0 5px;border-radius:99px;background:var(--y);color:#222;font:800 11px/1 var(--fb);box-shadow:0 0 0 2px #fff;vertical-align:middle;margin-left:6px;cursor:pointer}
+body.atual .pin,body.nopins .pin{display:none}
+.hl{animation:hl 1.6s ease-out}@keyframes hl{0%{box-shadow:0 0 0 4px var(--y)}100%{box-shadow:0 0 0 0 transparent}}
+.legend{font:12px/18px var(--fb);color:var(--k70);margin-top:6px}
+
+/* ===== Páginas de documento (jornada, sinais, impacto) ===== */
+.doc{max-width:1120px;margin:0 auto;padding:36px 28px 80px}
+.doc h1{font:600 34px/40px var(--ft);color:var(--s100);margin:0 0 8px}
+.doc h2{font:600 24px/30px var(--ft);color:var(--k85);margin:40px 0 10px}
+.doc h3{font:700 16px/22px var(--fb);margin:22px 0 8px}
+.doc p,.doc li{font:15px/23px var(--fb);color:var(--k75)}
+.lead{font:17px/26px var(--fb)!important;color:var(--k85)!important;max-width:860px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+.kpi{border:1px solid var(--k15);border-radius:10px;padding:16px}
+.kpi b{display:block;font:600 28px/32px var(--ft);color:var(--s100)}.kpi span{font:13px/18px var(--fb);color:var(--k70)}
+.kpi.red b{color:var(--r80)}
+@media(max-width:860px){.kpis{grid-template-columns:1fr 1fr}}
+table{width:100%;border-collapse:collapse;font:13.5px/19px var(--fb);margin:10px 0}
+th{background:var(--k05);text-align:left;font-weight:700;color:var(--k85)}
+th,td{border:1px solid var(--k15);padding:8px 10px;vertical-align:top}
+td code,p code,li code{font:12.5px/1 ui-monospace,Consolas,monospace;background:var(--k05);padding:1px 4px;border-radius:3px}
+.ok{color:var(--g80);font-weight:700}.no{color:var(--r80);font-weight:700}.mid{color:#8a5a00;font-weight:700}
+.wrap{overflow-x:auto}
+
+/* Funil */
+.funnel{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:18px 0 6px}
+.fs{border-radius:10px;padding:12px;background:var(--k05);border:1px solid var(--k15);display:flex;flex-direction:column;gap:6px;min-height:150px}
+.fs b{font:700 13.5px/18px var(--fb);color:var(--k85)}
+.fs .n{font:600 11px/14px var(--fb);color:var(--k70);text-transform:uppercase;letter-spacing:.4px}
+.fs .ev{font:12px/16px var(--fb);color:var(--k75)}
+.fs.lead{background:var(--s05);border-color:var(--s100)}
+.fs.goal{background:#eefaf2;border-color:var(--g80)}
+.fs .flag{font:700 11px/14px var(--fb);border-radius:4px;padding:2px 6px;align-self:flex-start}
+.flag.on{background:var(--s100);color:#fff}.flag.ga{background:var(--k15);color:var(--k75)}.flag.off{background:var(--r30);color:var(--r80)}
+@media(max-width:960px){.funnel{grid-template-columns:repeat(2,1fr)}}
+
+/* Jornada pós-lead */
+.jr{display:grid;grid-template-columns:200px 1fr 1fr;gap:0;border:1px solid var(--k15);border-radius:12px;overflow:hidden;margin:16px 0}
+.jr>div{padding:16px;border-top:1px solid var(--k15)}
+.jr>div:nth-child(-n+3){border-top:0}
+.jr .h{background:var(--k05);font:700 12px/16px var(--fb);text-transform:uppercase;letter-spacing:.5px;color:var(--k70)}
+.jr .when b{display:block;font:700 15px/20px var(--fb);color:var(--k85)}.jr .when span{font:12.5px/18px var(--fb);color:var(--k70)}
+.jr .today{background:#fffaf8;border-left:1px solid var(--k15);border-right:1px solid var(--k15)}
+.jr .today p,.jr .prop p{margin:0 0 8px;font-size:13.5px;line-height:20px}
+.msg{background:#e9f6ee;border-radius:10px 10px 10px 2px;padding:10px 12px;font:13px/19px var(--fb);color:#1f1f1f;max-width:380px;margin:6px 0;box-shadow:0 1px 1px #0001;position:relative}
+.msg .from{font:700 11px/14px var(--fb);color:var(--g80);display:block;margin-bottom:3px}
+.msg .bt{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.msg .bt span{background:#fff;border:1px solid var(--k15);border-radius:6px;padding:4px 9px;font:700 12px/16px var(--fb);color:var(--s100)}
+.mail{border:1px solid var(--k15);border-radius:8px;padding:10px 12px;font:13px/19px var(--fb);max-width:380px;margin:6px 0;background:#fff}
+.mail .from{font:700 11px/14px var(--fb);color:var(--s100);display:block;margin-bottom:3px}
+.unk{font:italic 13px/19px var(--fb);color:var(--k60)}
+@media(max-width:860px){.jr{grid-template-columns:1fr}.jr .h{display:none}.jr .today{border:0}}
+
+/* Score */
+.score{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.score{grid-template-columns:1fr}}
+.bar{height:10px;border-radius:5px;background:var(--k15);overflow:hidden}.bar i{display:block;height:100%;background:var(--s100)}
+.calc{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
+@media(max-width:860px){.calc{grid-template-columns:1fr}}
+.calc label{display:grid;grid-template-columns:1fr 90px 90px;gap:8px;align-items:center;font:13.5px/18px var(--fb);padding:6px 0;border-bottom:1px solid var(--k05)}
+.calc input{width:100%;font:600 14px var(--fb);border:1px solid var(--k30);border-radius:6px;padding:5px 6px;text-align:right}
+.calc .hdr{font:700 12px/16px var(--fb);color:var(--k70);text-transform:uppercase}
+.out{border:1px solid var(--k15);border-radius:12px;padding:18px;background:var(--k05)}
+.out .big{font:600 40px/44px var(--ft);color:var(--g80)}
+.out .row{display:flex;justify-content:space-between;font:14px/22px var(--fb);border-bottom:1px solid var(--k15);padding:6px 0}
+.callout{border-left:4px solid var(--y);background:var(--yb);padding:12px 16px;border-radius:0 8px 8px 0;font:14px/21px var(--fb);margin:14px 0}
+.prio{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.prio>div{border:1px solid var(--k15);border-radius:10px;padding:16px}
+.prio h4{margin:0 0 6px;font:700 15px/20px var(--fb)}
+@media(max-width:860px){.prio{grid-template-columns:1fr}}
+footer{max-width:1120px;margin:0 auto;padding:20px 28px 40px;font:12px/18px var(--fb);color:var(--k60);border-top:1px solid var(--k15)}
+</style>
+</head>
+<body class="atual">
+
+<div class="proto" role="region" aria-label="Controles do protótipo">
+  <span>Protótipo · Porto Serviço Resolve</span>
+  <span class="seg" id="views" role="group" aria-label="Seção">
+    <button data-v="form" aria-pressed="true">Formulário</button>
+    <button data-v="jornada" aria-pressed="false">Depois do lead</button>
+    <button data-v="sinais" aria-pressed="false">Sinais e lead score</button>
+    <button data-v="impacto" aria-pressed="false">Impacto</button>
+  </span>
+  <span class="seg" id="mode" role="group" aria-label="Versão">
+    <button data-m="atual" aria-pressed="true">Hoje</button>
+    <button data-m="prop" aria-pressed="false">Proposto</button>
+  </span>
+  <label><input type="checkbox" id="shownotes" checked> notas</label>
+  <select id="goto" aria-label="Ir para melhoria"><option value="">Ir para…</option></select>
+</div>
+
+<!-- ================= FORMULÁRIO ================= -->
+<section id="v-form">
+  <header class="hd">
+    <button class="back" id="back" aria-label="Voltar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
+    <div class="logo"><i></i>Porto</div>
+  </header>
+  <div class="pbar"><i id="pbar"></i></div>
+
+  <div class="main">
+    <div class="content">
+
+      <!-- 1. Boas-vindas -->
+      <div class="step" data-s="1">
+        <div class="stack">
+          <h1 class="t-hero">Resolva pequenos e médios danos no carro sem acionar a franquia do seguro</h1>
+          <p class="body1">Por enquanto, atendemos somente pessoas físicas em <b>oficinas da Grande São Paulo</b>. Confira o que fazemos:</p>
+          <ul class="list-dot">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20l7-7M14 4l6 6-3 3-6-6z"/></svg>Reparos como arranhões, amassados e troca de peças;</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 15l2-6h14l2 6v3H3zM7 18v2M17 18v2"/></svg>Serviços em carros de passeio, SUVs, vans e utilitários leves até 3.500 kg;</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 10h8M8 14h5"/></svg>Consertos em veículos não blindados ou modificados.</li>
+          </ul>
+          <div class="v-prop info blue" id="m-M1">
+            <b>Como funciona, do pedido ao conserto</b><span class="pin" data-m="M1">M1</span>
+            <ol style="margin:8px 0 0;padding-left:20px;line-height:22px">
+              <li>Você envia as fotos do dano (pelo celular, em 2 minutos)</li>
+              <li>Recebe o orçamento detalhado, válido por 7 dias</li>
+              <li>Aprova e paga só 15% de entrada; o restante em até 6x sem juros</li>
+              <li>Escolhe o dia e leva o carro à oficina</li>
+            </ol>
+          </div>
+          <button class="btn" data-next>Iniciar orçamento</button>
+        </div>
+      </div>
+
+      <!-- 2. Dados do veículo -->
+      <div class="step" data-s="2">
+        <div class="stack">
+          <h1 class="t-title">Informe os dados do veículo</h1>
+          <div class="field ok"><label>Placa do veículo</label><div class="v big">ABC 1D23</div></div>
+          <div class="car"><b>Volkswagen - Gol 1.0…</b><small>2019 / 2020</small></div>
+          <div class="radio-q"><p>Este veículo é blindado?</p><span><i></i>Sim</span><span><i class="on"></i>Não</span></div>
+          <div class="radio-q"><p>Este veículo é modificado?</p><span><i></i>Sim</span><span><i class="on"></i>Não</span></div>
+          <div class="v-prop radio-q" id="m-M2"><p>Qual é o tipo de dano? <span class="pin" data-m="M2">M2</span></p><span><i class="on"></i>Arranhão</span><span><i></i>Amassado</span><span><i></i>Peça quebrada</span><span><i></i>Outro</span></div>
+          <button class="btn" data-next>Continuar</button>
+        </div>
+      </div>
+
+      <!-- 3. Fotos -->
+      <div class="step" data-s="3">
+        <div class="stack">
+          <h1 class="t-title">Precisamos das fotos do seu carro para fazermos um orçamento completo e detalhado</h1>
+          <div class="body1">As imagens devem ter:
+            <ul style="margin:6px 0 0;padding-left:20px"><li>Variações da área que precisa ser reparada;</li><li>Todos os demais ângulos do carro;</li><li>Boa iluminação e nitidez.</li></ul>
+          </div>
+          <div class="v-prop" id="m-M3">
+            <div class="info blue"><b>Sem as fotos, o orçamento não começa.</b> Quem envia agora recebe o orçamento antes.<span class="pin" data-m="M3">M3</span></div>
+            <div style="display:flex;gap:14px;align-items:center;margin-top:14px" id="m-M4">
+              <div class="qr" aria-label="QR code ilustrativo"></div>
+              <p class="body2"><b style="color:var(--k85)">Está no computador?</b> Aponte a câmera do celular para continuar o envio das fotos por lá, sem perder o que já preencheu.<span class="pin" data-m="M4">M4</span></p>
+            </div>
+          </div>
+          <button class="btn" data-next>Enviar agora</button>
+          <button class="btn stroke" id="later">Prefiro enviar depois</button>
+          <div class="v-prop sheet" id="sheet" hidden>
+            <b style="font:600 18px/24px var(--ft)">Quando você consegue enviar?</b><span class="pin" data-m="M3">M3</span>
+            <p class="body2" style="margin:6px 0 12px">Vamos te lembrar no horário escolhido, com o link direto para as fotos.</p>
+            <div class="stack" style="gap:8px">
+              <button class="btn stroke" data-next>Hoje à noite</button>
+              <button class="btn stroke" data-next>Amanhã de manhã</button>
+              <button class="btn stroke" data-next>Neste fim de semana</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Oficina -->
+      <div class="step" data-s="4">
+        <div class="stack">
+          <h1 class="t-title">Insira o CEP para encontrar as Oficinas Referenciadas Porto mais próximas</h1>
+          <div class="field ok"><label>CEP</label><div class="v">01310-100</div></div>
+          <a href="#" class="body2" onclick="return false">Não sei o CEP</a>
+          <div class="info">Avenida Paulista · São Paulo/SP</div>
+          <p class="body2"><b>75</b> oficinas referenciadas encontradas:</p>
+          <div class="v-atual stack" style="gap:12px">
+            <div class="ofi sel"><span class="rd"></span><div class="tx">Rua Exemplo A - Bom Retiro, São Paulo/SP</div><span class="km">4,5 km</span></div>
+            <div class="ofi"><span class="rd"></span><div class="tx">Rua Exemplo B - Mooca, São Paulo/SP</div><span class="km">5,2 km</span></div>
+            <div class="ofi"><span class="rd"></span><div class="tx">Rua Exemplo C - Mooca, São Paulo/SP</div><span class="km">5,3 km</span></div>
+          </div>
+          <div class="v-prop stack" style="gap:12px" id="m-M5">
+            <div class="ofi sel"><span class="rd"></span><div class="tx"><b>Oficina Exemplo A <span class="pin" data-m="M5">M5</span></b>Rua Exemplo A - Bom Retiro, São Paulo/SP<div class="chips"><span class="chip g">★ 4,8 (212 avaliações)</span><span class="chip">Seg a sáb · 8h às 18h</span><span class="chip">~25 min de carro</span></div></div><span class="km">4,5 km</span></div>
+            <div class="ofi"><span class="rd"></span><div class="tx"><b>Oficina Exemplo B</b>Rua Exemplo B - Mooca, São Paulo/SP<div class="chips"><span class="chip g">★ 4,6 (98)</span><span class="chip">Seg a sex · 8h às 17h</span><span class="chip">~30 min de carro</span></div></div><span class="km">5,2 km</span></div>
+            <div class="ofi"><span class="rd"></span><div class="tx"><b>Oficina Exemplo C</b>Rua Exemplo C - Mooca, São Paulo/SP<div class="chips"><span class="chip g">★ 4,7 (150)</span><span class="chip">Abre sábado</span><span class="chip">Perto do metrô</span></div></div><span class="km">5,3 km</span></div>
+          </div>
+          <button class="btn stroke">Ver mais oficinas</button>
+          <button class="btn" data-next>Continuar</button>
+        </div>
+      </div>
+
+      <!-- 5. Dados pessoais -->
+      <div class="step" data-s="5">
+        <div class="stack">
+          <h1 class="t-title">Quase lá! Só precisamos de alguns dados</h1>
+          <p class="body2">Usaremos as informações abaixo apenas para este pedido, sem alterar nada em seus contratos, apólices e produtos.</p>
+          <p class="sect">DADOS PESSOAIS</p>
+          <div class="field"><label>CPF *</label><div class="v">000.000.000-00</div></div>
+          <div class="field"><label>Nome completo *</label><div class="v">Maria Exemplo da Silva</div></div>
+          <div class="field"><label>Celular (com DDD) *</label><div class="v">(11) 90000-0000</div></div>
+          <div class="v-prop check" id="m-M6"><i class="on"></i><span>Quero receber o orçamento e os lembretes pelo WhatsApp neste número.<span class="pin" data-m="M6">M6</span></span></div>
+          <div class="field"><label>E-mail *</label><div class="v">maria@exemplo.com</div></div>
+          <p class="sect">ENDEREÇO</p>
+          <div class="field"><label>CEP *</label><div class="v">01310-100</div></div>
+          <div class="field"><label>Rua, avenida, alameda *</label><div class="v">Avenida Paulista</div></div>
+          <div class="field"><label>Número *</label><div class="v">1000</div></div>
+          <p class="body2">Ao continuar, você está ciente de que a Porto irá coletar e tratar seus dados pessoais de acordo com a nossa Política de Privacidade e Termos de Uso.</p>
+          <button class="btn" data-next>Solicitar orçamento</button>
+        </div>
+      </div>
+
+      <!-- 6. Sucesso -->
+      <div class="step" data-s="6">
+        <div class="stack">
+          <h1 class="t-title">Seu pedido foi recebido!</h1>
+          <p class="body1">Confira o resumo do seu pedido e os próximos passos.</p>
+          <div class="order">
+            <div class="top"><small>Porto Serviço Resolve</small><b>Orçamento de Reparo</b></div>
+            <div class="omid">
+              <span class="tag">Pedido recebido</span>
+              <span class="v-atual">Próximo passo: enviar fotos do seu carro</span>
+              <span>Volkswagen - Gol 1.0 2020 · Placa ABC 1D23</span>
+            </div>
+          </div>
+          <div class="v-prop" id="m-M7">
+            <p class="body1" style="margin-bottom:10px"><b>Faltam 4 passos para o conserto</b><span class="pin" data-m="M7">M7</span></p>
+            <ol class="track">
+              <li class="done"><span class="dt">✓</span><div><b>Pedido recebido</b><span>Ordem de serviço nº 0000000</span></div></li>
+              <li class="now"><span class="dt">2</span><div><b>Enviar fotos</b><span>Lembrete agendado para hoje às 20h no WhatsApp</span></div></li>
+              <li><span class="dt">3</span><div><b>Receber e aprovar o orçamento</b><span>Válido por 7 dias. Entrada de 15%, o restante em até 6x sem juros</span></div></li>
+              <li><span class="dt">4</span><div><b>Agendar na Oficina Exemplo A</b><span>Rua Exemplo A, Bom Retiro · seg a sáb</span></div></li>
+              <li><span class="dt">5</span><div><b>Levar o carro</b><span>Você recebe a confirmação e lembretes antes do horário</span></div></li>
+            </ol>
+            <button class="btn" style="margin-top:4px">Enviar fotos agora</button>
+          </div>
+          <p class="body2">Acompanhe o andamento do seu orçamento pelo maria@exemplo.com.</p>
+          <p class="body2 v-atual">Ordem de serviço nº 0000000</p>
+          <button class="btn ghost">Voltar à tela inicial</button>
+        </div>
+      </div>
+
+    </div>
+
+    <aside class="notes" aria-label="Notas da tela">
+      <h3 id="notes-h">Notas desta tela</h3>
+      <div id="notes"></div>
+      <p class="legend"><span class="dep form">formulário</span> mudança pequena na tela · <span class="dep prod">produto/CRM</span> depende do time de produto · <span class="dep track">mensuração</span> dataLayer/GTM · <span class="dep mid">mídia</span> configuração nas plataformas</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= JORNADA PÓS-LEAD ================= -->
+<section id="v-jornada" class="doc" hidden>
+  <h1>Depois do lead: onde a pessoa se perde</h1>
+  <p class="lead">O evento <code>lead</code> que alimenta Meta e Google dispara no clique em <b>"Solicitar orçamento"</b>, antes das fotos, do orçamento, do pagamento da entrada e do agendamento. O comparecimento fica <b>quatro decisões depois</b>. Cada uma delas é um ponto de perda que hoje ninguém mede.</p>
+
+  <div class="funnel" id="m-S1">
+    <div class="fs lead"><span class="n">Etapa 1</span><b>Pedido enviado</b><span class="flag on">lead → Meta e Google</span><span class="ev">Pode ser feito sem foto nenhuma ("Prefiro enviar depois").</span></div>
+    <div class="fs"><span class="n">Etapa 2</span><b>Fotos enviadas</b><span class="flag off">sem evento</span><span class="ev">Sem fotos, não existe orçamento.</span></div>
+    <div class="fs"><span class="n">Etapa 3</span><b>Orçamento emitido</b><span class="flag off">sem evento</span><span class="ev">Vale 7 dias corridos.</span></div>
+    <div class="fs"><span class="n">Etapa 4</span><b>Aprovou e pagou 15%</b><span class="flag off">sem evento</span><span class="ev">Primeiro dinheiro na mesa.</span></div>
+    <div class="fs"><span class="n">Etapa 5</span><b>Agendou</b><span class="flag off">sem evento</span><span class="ev">Data e oficina definidas.</span></div>
+    <div class="fs goal"><span class="n">Etapa 6</span><b>Compareceu</b><span class="flag off">só no relato da oficina</span><span class="ev">Hoje 5 a 10% dos leads.</span></div>
+    <div class="fs"><span class="n">Etapa 7</span><b>Serviço pago</b><span class="flag off">sem evento</span><span class="ev">Receita real (orçamento final).</span></div>
+  </div>
+  <p class="legend">Fonte: teste ponta a ponta em 10/12/2026 no site publicado (dataLayer e rede), mais a leitura dos containers GTM publicados.</p>
+
+  <h2>Hoje × Proposto, etapa por etapa</h2>
+  <p>A coluna "Hoje" mostra só o que vimos ou o que a página pública afirma. Os campos marcados como "a confirmar" dependem do que chegar no e-mail e no celular usados no teste. As propostas são sugestões ao time de produto: muitas dependem de canal (WhatsApp/SMS), régua de CRM ou da oficina.</p>
+
+  <div class="jr" id="jr">
+    <div class="h">Momento</div><div class="h">Hoje</div><div class="h">Proposto</div>
+
+    <div class="when" id="m-J1"><b>J1 · Pedido recebido</b><span>D0, logo após o envio</span></div>
+    <div class="today"><p>Tela de sucesso com "Próximo passo: enviar fotos do seu carro" e o aviso de acompanhamento por e-mail.</p><p class="unk">Mensagem por e-mail/WhatsApp com link para as fotos: a confirmar com o teste.</p></div>
+    <div class="prop"><p>Mensagem imediata com <b>um único botão</b> que abre o envio de fotos já logado no pedido.</p>
+      <div class="msg"><span class="from">Porto Serviço Resolve</span>Oi, Maria! Recebemos o pedido do seu Gol (ordem 0000000). Para o orçamento começar, falta só enviar as fotos. Leva 2 minutos.<div class="bt"><span>Enviar fotos agora</span><span>Me lembre às 20h</span></div></div>
+      <span class="dep prod">produto/CRM</span></div>
+
+    <div class="when" id="m-J2"><b>J2 · Fotos pendentes</b><span>D0 +2h, D1, D3</span></div>
+    <div class="today"><p class="unk">Régua de lembrete para quem escolheu "Prefiro enviar depois": a confirmar.</p></div>
+    <div class="prop"><p>Régua curta, no horário que a pessoa escolheu (M3). No D3, oferecer ajuda humana ("prefere que um atendente te ligue?"). Encerrar no D7.</p>
+      <div class="msg"><span class="from">Porto Serviço Resolve</span>Maria, seu pedido está parado esperando as fotos. Quer enviar agora? Se tiver dúvida de quais fotos tirar, mostramos um exemplo.<div class="bt"><span>Enviar fotos</span><span>Ver exemplo</span><span>Falar com atendente</span></div></div>
+      <span class="dep prod">produto/CRM</span></div>
+
+    <div class="when" id="m-J3"><b>J3 · Orçamento pronto</b><span>quando a oficina responde</span></div>
+    <div class="today"><p>Orçamento disponível na área logada ("Acessar meu orçamento"), que exige login na loja.</p><p class="unk">Aviso ativo de orçamento pronto: a confirmar.</p></div>
+    <div class="prop"><p>Valor, parcelas e validade na própria mensagem. Mostrar a <b>economia frente à franquia</b> e a manutenção do bônus, que é o argumento da página. Aprovar e pagar a entrada por Pix em um toque.</p>
+      <div class="msg"><span class="from">Porto Serviço Resolve</span>Seu orçamento ficou em R$ 1.240,00: entrada de R$ 186,00 e o restante em até 6x sem juros. Sem acionar o seguro, seu bônus fica intacto. Válido até 17/12.<div class="bt"><span>Aprovar e pagar entrada</span><span>Ver detalhes</span></div></div>
+      <span class="dep prod">produto/CRM</span></div>
+
+    <div class="when" id="m-J4"><b>J4 · Orçamento vencendo</b><span>D5 e D7</span></div>
+    <div class="today"><p class="unk">Aviso de vencimento: a confirmar. A página informa validade de 7 dias.</p></div>
+    <div class="prop"><p>Aviso no D5 ("vence em 2 dias") e, no D7, oferta de <b>reabrir o orçamento sem novas fotos</b> em vez de deixá-lo morrer.</p><span class="dep prod">produto/CRM</span></div>
+
+    <div class="when" id="m-J5"><b>J5 · Entrada paga e agendamento</b><span>no ato</span></div>
+    <div class="today"><p>Escolha de data conforme os horários da oficina. A página não menciona confirmação ou lembrete de agendamento.</p></div>
+    <div class="prop"><p>Confirmação com data, endereço, <b>rota (Maps/Waze)</b>, contato da oficina, o que levar, quanto tempo o carro fica e botão de <b>adicionar à agenda</b> (.ics).</p>
+      <div class="mail"><span class="from">E-mail + WhatsApp</span><b>Agendado: qui, 19/12, 9h · Oficina Exemplo A</b><br>Rua Exemplo A, 100 · Bom Retiro · (11) 0000-0000<br>Previsão de entrega: 3 dias úteis<div class="bt" style="display:flex;gap:6px;margin-top:8px"><span class="tag">Adicionar à agenda</span><span class="tag">Abrir rota</span><span class="tag">Reagendar</span></div></div>
+      <span class="dep prod">produto/CRM</span></div>
+
+    <div class="when" id="m-J6"><b>J6 · Véspera</b><span>D-1, 18h</span></div>
+    <div class="today"><p class="unk">Lembrete de véspera: a confirmar (não citado na página).</p></div>
+    <div class="prop"><p>Pedido de <b>confirmação ativa</b>: responder "confirmo" cria compromisso e, quando a pessoa não pode, ela reagenda em vez de faltar.</p>
+      <div class="msg"><span class="from">Porto Serviço Resolve</span>Amanhã às 9h seu Gol é esperado na Oficina Exemplo A. Tudo certo?<div class="bt"><span>Confirmo</span><span>Preciso reagendar</span></div></div>
+      <span class="dep prod">produto/CRM</span></div>
+
+    <div class="when" id="m-J7"><b>J7 · No dia</b><span>2h e 30 min antes</span></div>
+    <div class="today"><p class="unk">Lembrete no dia: a confirmar.</p></div>
+    <div class="prop"><p>Lembrete com rota e tempo de trânsito atual. A oficina recebe a lista de confirmados do dia; quem não confirmou recebe uma ligação da oficina.</p><span class="dep prod">produto/CRM</span> <span class="dep prod">oficina</span></div>
+
+    <div class="when" id="m-J8"><b>J8 · Faltou</b><span>mesmo dia</span></div>
+    <div class="today"><p>Reagendamento e cancelamento ficam por conta do cliente, na área logada.</p></div>
+    <div class="prop"><p>Mensagem de resgate no mesmo dia, sem culpa: "tudo bem? escolha outro horário, sua entrada continua valendo". Falta vira reagendamento, não perda.</p><span class="dep prod">produto/CRM</span></div>
+  </div>
+
+  <div class="callout"><b>Por que isso aumenta o comparecimento:</b> as perdas mais prováveis são esquecimento, atrito (login para ver o orçamento, falta de rota e de horário claro) e medo do preço. Lembretes com confirmação ativa e reagendamento fácil atacam as duas primeiras sem mexer no formulário. Mostrar a economia frente à franquia ataca a terceira. O tamanho do efeito no Resolve só aparece medindo cada etapa (ver "Sinais").</div>
+</section>
+
+<!-- ================= SINAIS E LEAD SCORE ================= -->
+<section id="v-sinais" class="doc" hidden>
+  <h1>Sinais para as plataformas e lead score</h1>
+  <p class="lead">Hoje Meta e Google otimizam para quem <b>envia o pedido</b>, e é esse o público que as campanhas aprendem a trazer. O app já sabe mais do que conta às plataformas: se a pessoa mandou fotos, o protocolo, o veículo e o CEP. Repassar esses dados e, depois, as etapas que acontecem fora do site permite otimizar para quem comparece.</p>
+
+  <h2>O que confirmamos no teste</h2>
+  <div class="wrap"><table>
+    <tr><th>#</th><th>Achado</th><th>Evidência</th><th>Impacto</th></tr>
+    <tr id="m-S2"><td>S2</td><td>O <code>lead</code> dispara em <code>pedir-orcamento:sucesso</code>, antes das fotos.</td><td>dataLayer no envio da tela "Quase lá!"</td><td>A otimização mira um passo muito cedo do funil.</td></tr>
+    <tr id="m-S3"><td>S3</td><td>O <code>lead</code> sai com <code>lead_id</code> <b>vazio</b>. O protocolo só aparece no evento seguinte, <code>self_service</code> (<code>service_protocol</code>).</td><td>dataLayer</td><td>Sem chave para cruzar o lead com fotos, orçamento, pagamento e comparecimento, nem para deduplicar.</td></tr>
+    <tr id="m-S4"><td>S4</td><td>O app diferencia <code>service_detail: "orcamento-sem-fotos"</code>, mas a informação não chega a Meta nem ao Google.</td><td><code>self_service</code> na tela de sucesso. Nenhuma tag de mídia escuta <code>self_service</code> no <code>/resolve</code>.</td><td>Lead com e sem fotos valem o mesmo para o algoritmo.</td></tr>
+    <tr id="m-S5"><td>S5</td><td>Meta <code>Lead</code> (tag 1201, container "Tag Mídia") dispara em qualquer evento com "lead" no nome, para o pixel do Resolve. Parâmetros: nome do produto, <code>fbp</code>/<code>fbc</code> e dados em hash. Sem valor nem ID do pedido.</td><td>GTM-TBZSSP5K publicado</td><td>Sem valor, a Meta não diferencia leads.</td></tr>
+    <tr id="m-S6"><td>S6</td><td>Google Ads "Serviços | Resolve | Lead | HUB": valor fixo R$ 1, ação principal. As variáveis com o ID e o rótulo do Resolve existem no container, mas nenhuma tag publicada as usa.</td><td>Conta do Ads + GTM-TBZSSP5K</td><td>Confirmar a origem da conversão (importação do GA4 ou outra tag) antes de mexer.</td></tr>
+    <tr id="m-S7"><td>S7</td><td>Mídia só dispara com o cookie de publicidade aceito (grupo 153), sem Consent Mode. No navegador do teste, nada saiu para Meta ou Ads.</td><td>Rede: só GA4 e <code>ccm</code></td><td>Parte dos leads não chega às plataformas, e a conta de comparecimento ÷ lead da mídia fica distorcida.</td></tr>
+    <tr id="m-S8"><td>S8</td><td>A escolha de oficina e a escolha "Prefiro enviar depois" não geram evento. Já os alertas de validação disparam <b>a cada tecla</b>: cerca de 20 <code>alert</code> numa única tela.</td><td>dataLayer</td><td>Sem leitura de abandono por etapa, e com ruído nos relatórios de erro.</td></tr>
+  </table></div>
+
+  <h2>Proposta 1: enriquecer o <code>lead</code> que já existe</h2>
+  <p>É a mudança mais barata: o app já tem todos esses dados no momento do envio.</p>
+  <div class="wrap"><table id="m-S9">
+    <tr><th>Parâmetro</th><th>Hoje</th><th>Proposto</th><th>Para quê</th></tr>
+    <tr><td><code>lead_id</code> / <code>event_id</code></td><td class="no">vazio</td><td>nº da ordem de serviço</td><td>Deduplicar pixel e servidor, e importar as etapas seguintes</td></tr>
+    <tr><td><code>photos_sent</code></td><td class="no">não vai</td><td><code>true</code>/<code>false</code></td><td>Separar leads com e sem orçamento possível</td></tr>
+    <tr><td><code>damage_type</code></td><td class="no">não existe</td><td>arranhão, amassado, peça… (M2)</td><td>Valor esperado e segmentação de criativo</td></tr>
+    <tr><td><code>vehicle</code>, <code>vehicle_year</code></td><td class="mid">só no <code>self_service</code></td><td>no <code>lead</code></td><td>Score e público semelhante</td></tr>
+    <tr><td><code>workshop_id</code>, <code>workshop_distance_km</code></td><td class="no">não vai</td><td>oficina escolhida e distância</td><td>Distância é um forte candidato a explicar a falta</td></tr>
+    <tr><td><code>zip3</code> (3 primeiros dígitos do CEP)</td><td class="no">não vai</td><td>região, sem o CEP completo</td><td>Cruzar com as regiões que mais comparecem segundo as oficinas</td></tr>
+    <tr><td><code>whatsapp_optin</code></td><td class="no">não existe</td><td><code>true</code>/<code>false</code> (M6)</td><td>Medir o efeito da régua</td></tr>
+    <tr><td><code>value</code></td><td class="no">R$ 1 fixo no Ads, nada na Meta</td><td>valor esperado do lead (score abaixo)</td><td>Lances por valor nas duas plataformas</td></tr>
+  </table></div>
+
+  <h2>Proposta 2: medir as etapas que acontecem fora do site</h2>
+  <p id="m-S10">Fotos, orçamento, pagamento e comparecimento acontecem no app logado, no back-end e na oficina. O caminho é <b>servidor → plataformas</b>, usando o nº da ordem como chave e o e-mail e o telefone em hash, que o app já calcula:</p>
+  <div class="wrap"><table>
+    <tr><th>Evento</th><th>Quando</th><th>Meta (Conversions API)</th><th>Google Ads (importação offline / conversões otimizadas para leads)</th></tr>
+    <tr><td><code>photos_submitted</code></td><td>fotos recebidas</td><td>evento personalizado</td><td>ação secundária</td></tr>
+    <tr><td><code>quote_issued</code></td><td>orçamento emitido</td><td>evento personalizado, com valor</td><td>secundária</td></tr>
+    <tr><td><code>deposit_paid</code></td><td>entrada de 15% paga</td><td><code>Purchase</code> com valor da entrada</td><td><b>candidata a ação principal</b></td></tr>
+    <tr><td><code>appointment_booked</code></td><td>agendamento criado</td><td><code>Schedule</code></td><td>secundária</td></tr>
+    <tr><td><code>showed_up</code></td><td>carro entregue na oficina</td><td>evento personalizado</td><td>principal assim que houver volume</td></tr>
+    <tr><td><code>service_paid</code></td><td>orçamento final pago</td><td>valor final</td><td>valor da conversão</td></tr>
+  </table></div>
+  <div class="callout"><b>Sequência sugerida de otimização:</b> manter o <code>lead</code> como ação principal enquanto a importação estabiliza. Depois, trocar para <code>deposit_paid</code>, que tem volume e está perto do comparecimento, com valor. Por fim, <code>showed_up</code>, quando houver volume (referência prática de mercado: dezenas de conversões por semana por campanha). Trocar cedo demais para uma ação de pouco volume faz o algoritmo perder aprendizado.</div>
+
+  <h2 id="m-S11">Proposta 3: lead score</h2>
+  <p>Mesmo antes da importação offline, dá para dar um <b>valor esperado</b> a cada lead no momento do envio e mandá-lo como <code>value</code>. As plataformas passam a preferir leads parecidos com quem comparece. Os pesos abaixo são <b>ilustrativos</b>: a calibragem sai de 2 a 3 meses de histórico (ordens × comparecimento) somados aos dados que as oficinas já repassam (idade, sexo, regiões que mais convertem).</p>
+  <div class="score">
+    <div>
+      <table>
+        <tr><th>Sinal</th><th>Origem</th><th>Efeito esperado</th></tr>
+        <tr><td>Enviou fotos no ato</td><td>app</td><td class="ok">↑ forte</td></tr>
+        <tr><td>Distância até a oficina escolhida</td><td>app</td><td class="no">↓ quanto mais longe</td></tr>
+        <tr><td>Região (zip3) com histórico de comparecimento</td><td>oficinas + app</td><td class="ok">↑/↓ por região</td></tr>
+        <tr><td>Faixa etária e perfil das oficinas</td><td>oficinas</td><td class="mid">usar em público e criativo, não no valor (ver nota)</td></tr>
+        <tr><td>Tipo de dano (M2)</td><td>app</td><td class="mid">↑ danos de maior valor</td></tr>
+        <tr><td>Idade do veículo</td><td>consulta da placa</td><td class="mid">a calibrar</td></tr>
+        <tr><td>Opt-in de WhatsApp (M6)</td><td>app</td><td class="ok">↑</td></tr>
+        <tr><td>Cliente Porto (segurado)</td><td>CPF na base</td><td class="mid">a calibrar</td></tr>
+      </table>
+      <p class="legend">Nota: idade e sexo podem orientar público e criativo, mas não devem virar peso automático de valor sem aval jurídico e de privacidade (LGPD e políticas de anúncios para dados de perfil).</p>
+    </div>
+    <div class="out">
+      <b style="font:700 15px var(--fb)">Exemplo de valor esperado por lead</b>
+      <p class="legend" style="margin:4px 0 12px">valor = probabilidade estimada de comparecer × ticket médio. Números fictícios.</p>
+      <div class="row"><span>Com fotos · 3 km · região forte</span><b>alto</b></div><div class="bar"><i style="width:88%"></i></div>
+      <div class="row"><span>Com fotos · 12 km</span><b>médio</b></div><div class="bar"><i style="width:55%"></i></div>
+      <div class="row"><span>Sem fotos · 4 km · com WhatsApp</span><b>médio-baixo</b></div><div class="bar"><i style="width:35%"></i></div>
+      <div class="row"><span>Sem fotos · 15 km · região fraca</span><b>baixo</b></div><div class="bar"><i style="width:12%"></i></div>
+      <p class="legend" style="margin-top:12px">Uso: Meta recebe o <code>value</code> no <code>Lead</code> (pixel + CAPI). No Google Ads, valor por conversão ou regras de valor por região.</p>
+    </div>
+  </div>
+
+  <h2>Pontos para validar antes de implementar</h2>
+  <ul>
+    <li>Origem real da conversão "Serviços | Resolve | Lead | HUB" (importação do GA4? outra tag?) e se ela conta os leads sem fotos.</li>
+    <li>Taxa de aceite do cookie de publicidade no <code>/resolve</code> e plano de Consent Mode v2, com aval de privacidade.</li>
+    <li>Quais comunicações o cliente recebe hoje depois do pedido (o teste de 10/12 vai mostrar isso).</li>
+    <li>Se o back-end registra data e hora de cada etapa da ordem (fotos, orçamento, pagamento, agendamento, entrada na oficina). É a base de tudo acima.</li>
+  </ul>
+</section>
+
+<!-- ================= IMPACTO ================= -->
+<section id="v-impacto" class="doc" hidden>
+  <h1>O que isso traz de positivo</h1>
+  <p class="lead">Hoje o comparecimento é de <b>5% dos leads</b> neste mês e de cerca de <b>10%</b> num mês comum. Como as etapas do meio não são medidas, não dá para dizer qual delas trava. A calculadora abaixo serve para conversar sobre ordens de grandeza: preencha com os números reais assim que o produto repassar as taxas por etapa.</p>
+
+  <div class="kpis">
+    <div class="kpi red"><b>5–10%</b><span>comparecimento ÷ leads (relato das oficinas)</span></div>
+    <div class="kpi"><b>4</b><span>decisões entre o lead e o comparecimento</span></div>
+    <div class="kpi"><b>0</b><span>dessas etapas enviadas às plataformas</span></div>
+    <div class="kpi"><b>7 dias</b><span>validade do orçamento: janela curta</span></div>
+  </div>
+
+  <h2>Calculadora de cenário</h2>
+  <div class="calc">
+    <div>
+      <label class="hdr"><span>Etapa</span><span>Hoje</span><span>Proposto</span></label>
+      <label><span>Leads por mês</span><input id="c-leads" type="number" value="1000"><input type="number" value="1000" disabled></label>
+      <label><span>% que envia fotos</span><input data-a="0" type="number" value="45"><input data-p="0" type="number" value="52"></label>
+      <label><span>% que recebe orçamento (das fotos)</span><input data-a="1" type="number" value="90"><input data-p="1" type="number" value="90"></label>
+      <label><span>% que aprova e paga a entrada</span><input data-a="2" type="number" value="35"><input data-p="2" type="number" value="39"></label>
+      <label><span>% que agenda (dos que pagaram)</span><input data-a="3" type="number" value="90"><input data-p="3" type="number" value="92"></label>
+      <label><span>% que comparece (dos agendados)</span><input data-a="4" type="number" value="70"><input data-p="4" type="number" value="78"></label>
+      <p class="legend">Os valores de "Hoje" são <b>exemplos</b> calibrados para chegar perto dos 10% de um mês comum. As melhorias propostas são hipóteses, a validar em teste A/B por etapa.</p>
+    </div>
+    <div class="out">
+      <div class="row"><span>Comparecimentos hoje</span><b id="o-a">–</b></div>
+      <div class="row"><span>Comparecimentos com as melhorias</span><b id="o-p">–</b></div>
+      <div class="row"><span>Taxa lead → comparecimento</span><b id="o-r">–</b></div>
+      <p style="margin:14px 0 2px;font:14px var(--fb)">Ganho no cenário</p>
+      <div class="big" id="o-g">–</div>
+      <p class="legend">mesmo investimento em mídia, mesmo volume de leads</p>
+    </div>
+  </div>
+
+  <h2>Ganhos por frente</h2>
+  <div class="prio">
+    <div><h4>Mídia</h4><p>Otimizar para quem tem chance real de comparecer, em vez de para quem só preenche. Com valor no lead e importação da entrada paga, o custo por comparecimento passa a ser a métrica, não o custo por lead.</p></div>
+    <div><h4>Produto e operação</h4><p>Ver em qual etapa o funil quebra (fotos, preço, pagamento, agenda ou presença) e agir no ponto certo. Menos ordens paradas ocupando a fila de orçamento.</p></div>
+    <div><h4>Oficinas</h4><p>Agenda previsível com confirmação na véspera, menos horário vazio e falta transformada em reagendamento.</p></div>
+  </div>
+
+  <h2>Por onde começar</h2>
+  <div class="wrap"><table>
+    <tr><th>Ordem</th><th>O quê</th><th>Quem</th><th>Esforço</th></tr>
+    <tr><td>1</td><td>Enriquecer o <code>lead</code> (protocolo, fotos, oficina, distância, zip3) e conferir a origem da conversão do Ads (S3–S6, S9)</td><td>Mídia + quem mantém o dataLayer do app</td><td>baixo</td></tr>
+    <tr><td>2</td><td>Eventos de etapa no site: oficina escolhida, "enviar depois", fotos enviadas; um alerta por tentativa de envio (S8)</td><td>App</td><td>baixo</td></tr>
+    <tr><td>3</td><td>Tela de sucesso com os passos e o lembrete escolhido (M3, M7)</td><td>Produto</td><td>médio</td></tr>
+    <tr><td>4</td><td>Régua J1–J8: fotos, orçamento, vencimento, confirmação, véspera, dia, resgate</td><td>Produto/CRM + oficinas</td><td>médio</td></tr>
+    <tr><td>5</td><td>Importação offline (entrada paga → comparecimento) e troca da ação principal (S10)</td><td>Back-end + mídia</td><td>médio</td></tr>
+    <tr><td>6</td><td>Lead score calibrado com o histórico e os dados das oficinas (S11)</td><td>Dados + mídia</td><td>médio</td></tr>
+  </table></div>
+</section>
+
+<footer>Protótipo de estudo. Telas recriadas a partir do formulário publicado em portoseguro.com.br/resolve em 10/12/2026, com dados fictícios (placa, nome, oficinas e valores). Fontes de licença aberta (Figtree e Open Sans). Não é uma página oficial da Porto.</footer>
+
+<script>
+const NOTES={
+1:[{c:'H1',k:'atual',t:'A tela de entrada não explica que o pedido é só o 1º de 5 passos. Quem clica espera "agendar", mas o que vem é fotos, orçamento, entrada de 15% e só então a data.'},
+   {c:'M1',d:'form',t:'"Como funciona" em 4 passos antes do botão. Alinhar a expectativa reduz a surpresa com fotos e entrada, que hoje aparece só na página institucional.',w:'Menos desistência entre o lead e o pagamento da entrada.'}],
+2:[{c:'H2',k:'atual',t:'A placa consulta uma base real. Com placa não encontrada, o app volta para a home do Resolve sem explicar o motivo (evento alert 400).'},
+   {c:'M2',d:'form',t:'Uma pergunta de um toque: tipo de dano. Ela dá à oficina e ao score uma pista do valor e permite mostrar uma faixa de preço típica mais adiante.',w:'Sinal para o lead score e criativos por tipo de dano.'}],
+3:[{c:'H3',k:'atual',t:'"Prefiro enviar depois" leva direto à oficina e ao envio. O lead é contado sem fotos (service_detail: orcamento-sem-fotos), e sem fotos não existe orçamento.'},
+   {c:'M3',d:'form',t:'Manter a opção, mas pedir um horário para lembrar ("hoje à noite", "amanhã") e deixar claro que o orçamento só começa com as fotos.',w:'Transforma o "depois" em compromisso com hora marcada, e a régua J2 usa esse horário.'},
+   {c:'M4',d:'form',t:'No computador, QR code para continuar no celular, onde estão a câmera e as fotos.'},
+   {c:'S8',d:'track',t:'Hoje nenhum evento marca a escolha "enviar agora" × "enviar depois". Proposto: photos_choice com o valor escolhido.'}],
+4:[{c:'H4',k:'atual',t:'A lista mostra só rua, bairro e distância: sem nome da oficina, nota, horário ou tempo de deslocamento. A escolha da oficina não gera evento.'},
+   {c:'M5',d:'form',t:'Nome, avaliação, dias e horários e tempo de deslocamento em cada card. Quem escolhe sabendo que a oficina abre sábado e fica a 25 min tem mais chance de ir.',w:'A escolha já considera a rotina da pessoa, o que reduz falta no dia.'},
+   {c:'S9',d:'track',t:'Enviar workshop_id e workshop_distance_km no evento e no lead.'}],
+5:[{c:'H5',k:'atual',t:'É aqui que o lead dispara para Meta e Google (pedir-orcamento:sucesso), com lead_id vazio. Os alertas de validação saem a cada tecla (cerca de 20 por tela).'},
+   {c:'M6',d:'form',t:'Opt-in de WhatsApp junto do celular, desmarcado por padrão se o jurídico preferir. É a porta de entrada da régua J1–J8.',w:'Canal com mais leitura que o e-mail para lembretes curtos.'},
+   {c:'S3',d:'track',t:'Preencher lead_id com o nº da ordem de serviço e enviar photos_sent, oficina, distância e zip3 no próprio lead.'}],
+6:[{c:'H6',k:'atual',t:'A tela final diz "Próximo passo: enviar fotos" sem botão para isso, e não mostra o que vem depois (orçamento, entrada, agendamento).'},
+   {c:'M7',d:'prod',t:'Linha do tempo com os 5 passos, o lembrete agendado, a validade do orçamento, a oficina escolhida e o botão principal "Enviar fotos agora".',w:'A pessoa sai da tela sabendo o próximo passo e quando vai ser lembrada.'},
+   {c:'S4',d:'mid',t:'O self_service desta tela já traz service_protocol e service_detail. Esses campos podem alimentar o lead enriquecido sem trabalho novo no back-end.'}]
+};
+const STEPS=6;let step=1,view='form';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function render(){
+  $$('.step').forEach(e=>e.classList.toggle('on',+e.dataset.s===step));
+  $('#pbar').style.width=(step/STEPS*100)+'%';
+  const atual=document.body.classList.contains('atual');
+  $('#notes').innerHTML=NOTES[step].filter(n=>atual?n.k==='atual':n.k!=='atual').map(n=>`<div class="note ${n.k||''}" id="n-${n.c}"><b class="code" data-m="${n.c}">${n.c}</b>${n.d?`<span class="dep ${n.d}">${{form:'formulário',prod:'produto/CRM',track:'mensuração',mid:'mídia'}[n.d]}</span>`:''}<p>${n.t}</p>${n.w?`<p class="why">→ ${n.w}</p>`:''}</div>`).join('')||'<p class="legend">Sem notas nesta versão.</p>';
+  $('#notes-h').textContent=atual?'O que vemos hoje':'Melhorias propostas';
+  $('#sheet')&&($('#sheet').hidden=true);
+}
+function go(s){step=Math.max(1,Math.min(STEPS,s));history.replaceState(null,'','#'+view+'-'+step);render();window.scrollTo({top:0})}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-next]')){e.preventDefault();go(step+1)}
+});
+$('#back').onclick=()=>go(step-1);
+$('#later').onclick=()=>{if(document.body.classList.contains('atual'))go(step+1);else{$('#sheet').hidden=false;$('#sheet').scrollIntoView({behavior:'smooth',block:'center'})}};
+function setMode(m){document.body.classList.toggle('atual',m==='atual');$$('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));render()}
+$$('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+function setView(v){view=v;$$('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));['form','jornada','sinais','impacto'].forEach(x=>$('#v-'+x).hidden=x!==v);$('#mode').dataset.off=v!=='form';history.replaceState(null,'','#'+v+(v==='form'?'-'+step:''));window.scrollTo({top:0})}
+$$('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('#shownotes').onchange=e=>document.body.classList.toggle('nonotes',!e.target.checked);
+// Localizador
+const LOC={M1:['form',1],M2:['form',2],M3:['form',3],M4:['form',3],M5:['form',4],M6:['form',5],M7:['form',6]};
+['J1','J2','J3','J4','J5','J6','J7','J8'].forEach(j=>LOC[j]=['jornada']);['S1'].forEach(s=>LOC[s]=['jornada']);['S2','S3','S4','S5','S6','S7','S8','S9','S10','S11'].forEach(s=>LOC[s]=['sinais']);
+const lab={M1:'M1 · Como funciona',M2:'M2 · Tipo de dano',M3:'M3 · Fotos: lembrar quando',M4:'M4 · QR para o celular',M5:'M5 · Oficina com nome, nota e horário',M6:'M6 · Opt-in WhatsApp',M7:'M7 · Tela final com próximos passos',J1:'J1 · Pedido recebido',J2:'J2 · Fotos pendentes',J3:'J3 · Orçamento pronto',J4:'J4 · Orçamento vencendo',J5:'J5 · Confirmação do agendamento',J6:'J6 · Véspera',J7:'J7 · No dia',J8:'J8 · Faltou',S1:'S1 · Funil e onde o lead dispara',S2:'S2 · Momento do lead',S3:'S3 · lead_id vazio',S4:'S4 · sem fotos não chega à mídia',S5:'S5 · Meta Lead',S6:'S6 · Conversão do Google Ads',S7:'S7 · Consentimento',S8:'S8 · Eventos de etapa e alertas',S9:'S9 · Lead enriquecido',S10:'S10 · Etapas offline',S11:'S11 · Lead score'};
+$('#goto').innerHTML='<option value="">Ir para…</option>'+Object.keys(lab).map(k=>`<option value="${k}">${lab[k]}</option>`).join('');
+function locate(code){const l=LOC[code];if(!l)return;setView(l[0]);if(l[0]==='form'){setMode('prop');go(l[1])}
+  setTimeout(()=>{const el=document.getElementById('m-'+code);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('hl');void el.offsetWidth;el.classList.add('hl')}},80)}
+$('#goto').onchange=e=>{if(e.target.value)locate(e.target.value);e.target.value=''};
+document.addEventListener('click',e=>{const p=e.target.closest('.pin,.code');if(p&&LOC[p.dataset.m]&&p.classList.contains('code')){locate(p.dataset.m)}});
+// Calculadora
+function calc(){const L=+$('#c-leads').value||0;let a=L,p=L;for(let i=0;i<5;i++){a*=(+$(`[data-a="${i}"]`).value||0)/100;p*=(+$(`[data-p="${i}"]`).value||0)/100}
+  $('#o-a').textContent=Math.round(a).toLocaleString('pt-BR');$('#o-p').textContent=Math.round(p).toLocaleString('pt-BR');
+  $('#o-r').textContent=(L?(a/L*100).toFixed(1):0)+'% → '+(L?(p/L*100).toFixed(1):0)+'%';
+  $('#o-g').textContent=a?'+'+Math.round((p/a-1)*100)+'%':'–'}
+$$('.calc input').forEach(i=>i.oninput=calc);calc();
+// Rota inicial
+(function(){const h=location.hash.slice(1);if(!h){render();return}const [v,s]=h.split('-');if(['form','jornada','sinais','impacto'].includes(v)){setView(v);if(v==='form'&&s)go(+s);else render()}else{const c=h.replace(/^m-/,'');render();locate(c)}})();
+</script>
+</body>
+</html>
